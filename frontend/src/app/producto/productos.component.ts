@@ -2,6 +2,7 @@ import { Component, OnInit, inject } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { CurrencyPipe } from '@angular/common';
 import { Router } from '@angular/router';
+import { ApiResponse } from '../core/api-response';
 import { AuthService } from '../auth/auth.service';
 import { Producto, ProductoPayload, ProductoService } from './producto.service';
 
@@ -51,7 +52,7 @@ export class ProductosComponent implements OnInit {
   loadProducts(): void {
     this.loading = true;
     this.productsApi.list().subscribe({
-      next: (response) => {
+      next: (response: ApiResponse<Producto[]>) => {
         this.products = response.data ?? [];
         this.loading = false;
       },
@@ -78,7 +79,7 @@ export class ProductosComponent implements OnInit {
       : this.productsApi.update(this.editingId, payload);
 
     operation.subscribe({
-      next: (response) => {
+      next: (response: ApiResponse<Producto>) => {
         this.successMessage = response.message;
         this.cancelEdit();
         this.loadProducts();
@@ -106,7 +107,7 @@ export class ProductosComponent implements OnInit {
   delete(product: Producto): void {
     if (!this.isAdmin || !window.confirm(`¿Eliminar “${product.nombre}”?`)) return;
     this.productsApi.delete(product.id).subscribe({
-      next: (response) => {
+      next: (response: ApiResponse<void>) => {
         this.successMessage = response.message;
         this.loadProducts();
       },

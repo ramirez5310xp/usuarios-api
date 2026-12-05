@@ -1,7 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable, tap } from 'rxjs';
-import { ApiResponse } from './api-response';
+import { ApiResponse } from '../core/api-response';
 
 export interface LoginPayload {
   email: string;
@@ -23,7 +23,7 @@ export class AuthService {
 
   login(payload: LoginPayload): Observable<ApiResponse<LoginResult>> {
     return this.http.post<ApiResponse<LoginResult>>('/api/auth/login', payload).pipe(
-      tap((response) => {
+      tap((response: ApiResponse<LoginResult>) => {
         sessionStorage.setItem(this.storageKey, JSON.stringify(response.data));
         sessionStorage.setItem(`${this.storageKey}-expires`, String(Date.now() + response.data.expiresIn * 1000));
       }),
