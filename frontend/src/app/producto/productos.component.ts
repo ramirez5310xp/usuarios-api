@@ -1,4 +1,4 @@
-import { Component, OnInit, inject } from '@angular/core';
+import { ChangeDetectorRef, Component, OnInit, inject } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { CurrencyPipe } from '@angular/common';
 import { Router } from '@angular/router';
@@ -14,6 +14,7 @@ import { Producto, ProductoPayload, ProductoService } from './producto.service';
 })
 export class ProductosComponent implements OnInit {
   private readonly productsApi = inject(ProductoService);
+  private readonly changeDetector = inject(ChangeDetectorRef);
   readonly auth = inject(AuthService);
   private readonly router = inject(Router);
 
@@ -55,10 +56,12 @@ export class ProductosComponent implements OnInit {
       next: (response: ApiResponse<Producto[]>) => {
         this.products = response.data ?? [];
         this.loading = false;
+        this.changeDetector.markForCheck();
       },
       error: (error: { error?: { message?: string } }) => {
         this.loading = false;
         this.errorMessage = error.error?.message ?? 'No se pudieron cargar los productos.';
+        this.changeDetector.markForCheck();
       },
     });
   }
@@ -74,18 +77,25 @@ export class ProductosComponent implements OnInit {
     }
 
     const payload: ProductoPayload = this.form.getRawValue();
-    const operation = this.editingId === null
+    const editingId = this.editingId;
+    const isCreating = editingId === null;
+    const operation = editingId === null
       ? this.productsApi.create(payload)
-      : this.productsApi.update(this.editingId, payload);
+      : this.productsApi.update(editingId, payload);
 
     operation.subscribe({
       next: (response: ApiResponse<Producto>) => {
         this.successMessage = response.message;
+        if (isCreating) this.search = '';
+        this.products = isCreating
+          ? [response.data, ...this.products]
+          : this.products.map((product) => product.id === response.data.id ? response.data : product);
         this.cancelEdit();
-        this.loadProducts();
+        this.changeDetector.markForCheck();
       },
       error: (error: { error?: { message?: string } }) => {
         this.errorMessage = error.error?.message ?? 'No se pudo guardar el producto.';
+        this.changeDetector.markForCheck();
       },
     });
   }
@@ -109,10 +119,12 @@ export class ProductosComponent implements OnInit {
     this.productsApi.delete(product.id).subscribe({
       next: (response: ApiResponse<void>) => {
         this.successMessage = response.message;
-        this.loadProducts();
+        this.products = this.products.filter((item) => item.id !== product.id);
+        this.changeDetector.markForCheck();
       },
       error: (error: { error?: { message?: string } }) => {
         this.errorMessage = error.error?.message ?? 'No se pudo eliminar el producto.';
+        this.changeDetector.markForCheck();
       },
     });
   }
