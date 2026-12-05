@@ -1,0 +1,91 @@
+<div class="app-shell">
+  <header class="topbar">
+    <a class="brand" href="/productos" aria-label="Inventario">
+      <span class="brand-icon">UA</span>
+      <span>Inventario<span class="brand-light"> / Usuarios API</span></span>
+    </a>
+    <div class="account">
+      <div class="account-copy"><strong>{{ auth.email }}</strong><span>{{ auth.role }}</span></div>
+      <button class="logout-button" type="button" (click)="logout()">Cerrar sesión</button>
+    </div>
+  </header>
+
+  <main class="content">
+    <div class="page-heading">
+      <div>
+        <p class="eyebrow">Catálogo</p>
+        <h1>Productos</h1>
+        <p class="subtitle">Consulta el inventario y administra el catálogo.</p>
+      </div>
+      <div class="summary"><span class="summary-number">{{ products.length }}</span><span>productos</span></div>
+    </div>
+
+    @if (successMessage) { <div class="notice success" role="status">{{ successMessage }}</div> }
+    @if (errorMessage) { <div class="notice error" role="alert">{{ errorMessage }}</div> }
+
+    <div class="workspace" [class.read-only]="!isAdmin">
+      @if (isAdmin) {
+        <section class="panel form-panel">
+          <div class="panel-heading">
+            <div><p class="eyebrow">{{ editingId === null ? 'Nuevo registro' : 'Editar registro' }}</p><h2>{{ editingId === null ? 'Agregar producto' : 'Actualizar producto' }}</h2></div>
+            @if (editingId !== null) { <button type="button" class="text-button" (click)="cancelEdit()">Cancelar</button> }
+          </div>
+          <form [formGroup]="form" (ngSubmit)="saveProduct()" novalidate>
+            <label for="nombre">Nombre</label>
+            <input id="nombre" formControlName="nombre" placeholder="Ej. Teclado mecánico" />
+            @if (form.controls.nombre.touched && form.controls.nombre.invalid) { <small class="field-error">Ingresa un nombre de hasta 100 caracteres.</small> }
+
+            <label for="descripcion">Descripción</label>
+            <textarea id="descripcion" rows="3" formControlName="descripcion" placeholder="Descripción del producto"></textarea>
+            @if (form.controls.descripcion.touched && form.controls.descripcion.invalid) { <small class="field-error">La descripción es obligatoria (máximo 500 caracteres).</small> }
+
+            <div class="form-row">
+              <div><label for="precio">Precio</label><div class="price-input"><span>$</span><input id="precio" type="number" min="0.01" step="0.01" formControlName="precio" /></div>
+                @if (form.controls.precio.touched && form.controls.precio.invalid) { <small class="field-error">El precio debe ser mayor que cero.</small> }
+              </div>
+              <div><label for="stock">Stock</label><input id="stock" type="number" min="0" step="1" formControlName="stock" />
+                @if (form.controls.stock.touched && form.controls.stock.invalid) { <small class="field-error">El stock no puede ser negativo.</small> }
+              </div>
+            </div>
+
+            <label for="tipoProducto">Tipo de producto</label>
+            <input id="tipoProducto" formControlName="tipoProducto" placeholder="Ej. Accesorios" />
+            @if (form.controls.tipoProducto.touched && form.controls.tipoProducto.invalid) { <small class="field-error">Indica el tipo de producto.</small> }
+
+            <button class="primary-button" type="submit">{{ editingId === null ? 'Guardar producto' : 'Guardar cambios' }}</button>
+          </form>
+        </section>
+      }
+
+      <section class="panel inventory-panel">
+        <div class="panel-heading inventory-heading">
+          <div><p class="eyebrow">Inventario actual</p><h2>Todos los productos</h2></div>
+          <input class="search" type="search" [value]="search" (input)="search = $any($event.target).value" placeholder="Buscar productos" aria-label="Buscar productos" />
+        </div>
+
+        @if (loading) { <div class="empty-state">Cargando inventario…</div> }
+        @else if (filteredProducts.length === 0) {
+          <div class="empty-state"><span class="empty-icon">⌕</span><strong>No hay productos para mostrar</strong><span>Prueba otra búsqueda o agrega un producto al catálogo.</span></div>
+        } @else {
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Producto</th><th>Tipo</th><th>Precio</th><th>Stock</th>@if (isAdmin) { <th class="actions-heading">Acciones</th> }</tr></thead>
+              <tbody>
+                @for (product of filteredProducts; track product.id) {
+                  <tr>
+                    <td><div class="product-name">{{ product.nombre }}</div><div class="description">{{ product.descripcion }}</div></td>
+                    <td><span class="category">{{ product.tipoProducto }}</span></td>
+                    <td class="price">{{ product.precio | currency:'USD':'symbol':'1.2-2' }}</td>
+                    <td><span class="stock" [class.low-stock]="product.stock < 5">{{ product.stock }} unidades</span></td>
+                    @if (isAdmin) { <td class="actions"><button type="button" class="edit-button" (click)="edit(product)">Editar</button><button type="button" class="delete-button" (click)="delete(product)">Eliminar</button></td> }
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+      </section>
+    </div>
+    @if (!isAdmin) { <p class="read-only-note">Tu cuenta puede consultar el inventario; la edición está reservada para administradores.</p> }
+  </main>
+</div>
