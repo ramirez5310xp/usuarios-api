@@ -11,6 +11,7 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
+import com.example.demo.validation.UsuarioInput;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
@@ -46,8 +47,8 @@ public class Usuario {
     private String passwordHash;
 
     @Transient
-    @NotBlank(message = "La contraseña es obligatoria")
-    @Size(min = 8, max = 72, message = "La contraseña debe tener entre 8 y 72 caracteres")
+    @NotBlank(message = "La contraseña es obligatoria", groups = UsuarioInput.class)
+    @Size(min = 8, max = 72, message = "La contraseña debe tener entre 8 y 72 caracteres", groups = UsuarioInput.class)
     private String password;
 
 }

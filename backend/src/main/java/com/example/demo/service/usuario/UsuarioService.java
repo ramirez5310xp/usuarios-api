@@ -6,6 +6,7 @@ import com.example.demo.entity.usuario.Usuario;
 import com.example.demo.exception.common.RecursoNoEncontradoException;
 import com.example.demo.mapper.usuario.UsuarioMapper;
 import com.example.demo.repository.usuario.UsuarioRepository;
+import com.example.demo.validation.UsuarioInput;
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.ConstraintViolationException;
 import jakarta.validation.Validator;
@@ -76,7 +77,7 @@ public class UsuarioService {
         usuario.setEstado(request.getEstado());
         usuario.setRol(request.getRol() == null ? "USER" : request.getRol().trim().toUpperCase());
         usuario.setPassword(request.getPassword());
-        Set<ConstraintViolation<Usuario>> violations = validator.validate(usuario);
+        Set<ConstraintViolation<Usuario>> violations = validator.validate(usuario, UsuarioInput.class);
         if (!violations.isEmpty()) {
             throw new ConstraintViolationException(violations);
         }
